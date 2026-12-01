@@ -163,7 +163,7 @@ const resetResult = new Function('priorityRows', `
   var ringNote = { classList:{ toggle:function(){} } };
   var document = { body:{ classList:{ toggle:function(){} } } };
   var MODE_START_LABELS = { focus:'Start focus', break:'Start break' };
-  function clearInterval(){} function renderTitle(){} function markBoxedPriority(){}
+  function clearInterval(){} function renderTitle(){} function renderPopout(){} function markBoxedPriority(){}
   function saveTimer(){ saved = JSON.parse(JSON.stringify(timer)); }
   ${['pad', 'formatMMSS', 'boxMinutes', 'nextPriority', 'sessionLength', 'startFresh', 'preparePriority', 'reset', 'render', 'applyTimer', 'isFocusing', 'isProtectedSession', 'loadList', 'releaseHeld'].map(source).join('\n')}
   reset();

@@ -339,7 +339,7 @@
      screen pulls the eye. Hover or keyboard focus brings a part back; the desk just dims. */
   .desk, .reminder-bell, .room-settings, .diary, .priorities, .monitor .controls, .monitor .taskbar{ transition:opacity .6s; }
   body.focusing .desk{ opacity:.15; }
-  body.focusing :is(.reminder-bell, .room-settings, .diary, .priorities, .monitor .controls, .monitor .taskbar):not(:hover, :focus-within){ opacity:.08; }
+  body.focusing :is(.reminder-bell, .room-settings, .diary, .priorities, .monitor .controls, .monitor .taskbar, #popoutBtn):not(:hover, :focus-within){ opacity:.08; }
 
   /* Shorter type on short windows, so the note leaves the monitor more room. */
   @media (max-height:679px){
@@ -775,6 +775,7 @@
           <button class="btn btn-primary" id="startBtn" title="Shortcut: Space">Start focus</button>
         </div>
       </div>
+      <button class="link-btn" id="popoutBtn" type="button" style="display:block;margin:0 auto 8px">Pop out timer</button><span id="popoutStatus" role="status"></span>
       <div class="taskbar">
         <div class="progress-tray" id="progressTray" role="img">
           <span class="session-dots" id="sessionDots" aria-hidden="true"></span>
@@ -1135,6 +1136,7 @@
     if(taskFinishedBtn) syncReviewActions();
     releaseHeld();
     renderTitle();
+    renderPopout();
   }
   function renderTitle(){
     var away = document.hidden && timer.running && timer.mode === 'focus'; // seen on the tab while you're elsewhere: the ↩ and the task call you back
@@ -1324,6 +1326,54 @@
     saveJSON(HISTORY_KEY, history);
   }
   skipBtn.addEventListener('click', skipBreak);
+
+  // The room owns the timer; the popup only mirrors it.
+  var timerWindow = null;
+  var popoutBtn = document.getElementById('popoutBtn');
+  function dockTimer(){
+    if(timerWindow && !timerWindow.closed) timerWindow.close();
+    timerWindow = null;
+    popoutBtn.textContent = 'Pop out timer';
+    window.focus(); popoutBtn.focus();
+  }
+  function renderPopout(){
+    if(!timerWindow || timerWindow.closed) return;
+    var doc = timerWindow.document;
+    doc.querySelector('.time').textContent = digitsEl.textContent;
+    doc.querySelector('.task').textContent = timer.review ? 'Session complete' : ringNote.textContent;
+    doc.querySelector('.toggle').textContent = startBtn.textContent;
+    doc.title = digitsEl.textContent + ' - Focus Room';
+  }
+  popoutBtn.addEventListener('click', async function(){
+    if(timerWindow && !timerWindow.closed){ dockTimer(); return; }
+    popoutBtn.disabled = true;
+    try {
+      timerWindow = window.documentPictureInPicture
+        ? await window.documentPictureInPicture.requestWindow({ width:340, height:240, disallowReturnToOpener:true })
+        : window.open('', '', 'popup,width=340,height=240');
+    } catch(error) {
+      document.getElementById('popoutStatus').textContent = 'Could not open the timer. Please try again.';
+      return;
+    } finally {
+      popoutBtn.disabled = false;
+    }
+    document.getElementById('popoutStatus').textContent = timerWindow ? '' : 'Allow pop-ups to open the timer.';
+    if(!timerWindow) return;
+    var doc = timerWindow.document;
+    var markup = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Focus Room</title><style>*{box-sizing:border-box}body{margin:0;padding:24px;background:#150f1e;color:#f5ead4;font:14px system-ui,sans-serif;text-align:center}.task{margin:0 0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cabca3}.time{font:52px ui-monospace,monospace;font-variant-numeric:tabular-nums;margin:8px 0 20px}button{font:inherit;color:inherit;background:transparent;border:1px solid #68596e;border-radius:6px;padding:10px 14px;cursor:pointer}button:hover{filter:brightness(1.2)}button:focus-visible{outline:2px solid #f0a94e;outline-offset:3px}.toggle{background:#f0a94e;color:#140f1a;border-color:#f0a94e}nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}</style></head><body><p class="task"></p><div class="time" role="timer" aria-label="Time remaining"></div><nav aria-label="Timer controls"><button class="toggle" type="button"></button><button class="dock" type="button">Dock back</button></nav></body></html>';
+    var parsed = new DOMParser().parseFromString(markup, 'text/html');
+    doc.head.replaceChildren(...Array.from(parsed.head.childNodes).map(function(node){ return doc.importNode(node, true); }));
+    doc.body.replaceChildren(...Array.from(parsed.body.childNodes).map(function(node){ return doc.importNode(node, true); }));
+    doc.querySelector('.dock').addEventListener('click', dockTimer);
+    doc.querySelector('.toggle').addEventListener('click', function(){
+      startBtn.click();
+      if(document.querySelector('dialog[open]')) dockTimer();
+    });
+    timerWindow.addEventListener('pagehide', function(){ timerWindow = null; popoutBtn.textContent = 'Pop out timer'; });
+    popoutBtn.textContent = 'Dock timer back';
+    renderPopout(); doc.querySelector('.toggle').focus();
+  });
+  window.addEventListener('pagehide', function(){ if(timerWindow) timerWindow.close(); });
 
   /* ---------- inline timer-length editing (click the digits) ---------- */
   var EDIT_BOUNDS = { focus:[1, 180*60], "break":[1, 60*60] };

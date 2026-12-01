@@ -17,3 +17,5 @@ Open it at https://toneyzhen.github.io/focus-room/, or open `index.html` in a br
 Each browser keeps its own copy, and so does each address you open the page from, so the live site, `localhost:8123` and a double-clicked `index.html` are three separate rooms. Stick to one. To back up or move everything, open Settings in the top-right corner and use "Download backup", then "Restore from a backup" in the other room. Restoring replaces what's there. Browsers can clear a site's data, so after two weeks without a backup the chalkboard reminds you.
 
 `node check.mjs` checks the page for duplicate or missing element ids, and tests the reminder, timer-length, stats and backup rules.
+
+Choose "Pop out timer" for a small task and countdown window with pause/resume and "Dock back". Keep the room open; closing or reloading it closes the small window. Allow browser pop-ups if prompted. Supported browsers use an always-on-top Picture-in-Picture window without an address bar. Other browsers use a regular popup window.
